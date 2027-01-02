@@ -44,7 +44,7 @@ jobs:
             exit 0
           fi
 
-          git push --force-with-lease origin HEAD:refs/heads/automation/sync-samsung-uapi7
+          git push --force origin HEAD:refs/heads/automation/sync-samsung-uapi7
 
           gh pr create \
             --repo "${GITHUB_REPOSITORY}" \
