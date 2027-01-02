@@ -1,0 +1,58 @@
+name: Sync Samsung UAPI 7
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-samsung-uapi7
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout uapi7
+        uses: actions/checkout@v4
+        with:
+          ref: uapi7
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fetch Samsung UAPI 7 upstream
+        run: |
+          git remote add samsung-upstream https://github.com/FoxxoOwO/KernelSU.git
+          git fetch samsung-upstream samsung-uapi7
+
+      - name: Merge upstream into automation branch
+        run: |
+          git fetch origin uapi7
+          git checkout -B automation/sync-samsung-uapi7 origin/uapi7
+          git merge --no-edit samsung-upstream/samsung-uapi7
+
+      - name: Push sync branch and open or update PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$(git rev-list --count origin/uapi7..HEAD)" -eq 0 ]; then
+            echo "uapi7 is already up to date."
+            exit 0
+          fi
+
+          git push --force-with-lease origin HEAD:refs/heads/automation/sync-samsung-uapi7
+
+          gh pr create \
+            --repo "${GITHUB_REPOSITORY}" \
+            --base uapi7 \
+            --head automation/sync-samsung-uapi7 \
+            --title "Sync Samsung UAPI 7 upstream" \
+            --body "Automated update from FoxxoOwO/KernelSU:samsung-uapi7. Review the changes and merge this PR to update uapi7." \
+            || gh pr edit automation/sync-samsung-uapi7 \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Sync Samsung UAPI 7 upstream" \
+              --body "Automated update from FoxxoOwO/KernelSU:samsung-uapi7. Review the changes and merge this PR to update uapi7."
